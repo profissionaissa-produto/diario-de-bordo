@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { BALDES } from "../lib/carteira";
+import { ehGuardaChuva, SELO_GUARDA_CHUVA } from "../lib/guarda-chuva";
 import { canaisLiberados } from "../lib/canal";
 import { briefingDoContato } from "../lib/briefing-contato";
 import Mensagem from "./Mensagem";
@@ -74,6 +75,17 @@ function Linha({ e, ctx, estrategias, contatos, tentativas, historico, onAbordag
       <td className="deal">
         {e.extra && <span className="emp-tag">extra</span>}
         {e.precisaAuxilio && <span className="emp-tag auxilio">auxílio</span>}
+        {/* Conta no perfil de contrato guarda-chuva. O selo é calculado pelo
+            nome na hora de desenhar: não vem do banco, então mexer na lista
+            de contas vale na abertura seguinte, sem remontar lista do dia. */}
+        {ehGuardaChuva(e.nome) && (
+          <span
+            className="emp-tag guarda-chuva"
+            title="Conta com porte para contrato guarda-chuva. Volta à lista a cada 15 dias enquanto o contato não for efetivo."
+          >
+            {SELO_GUARDA_CHUVA}
+          </span>
+        )}
         {e.selo && (
           <span className="emp-tag selo" title="Negócio registrado e mais de uma reunião de relacionamento com você">
             relacionamento

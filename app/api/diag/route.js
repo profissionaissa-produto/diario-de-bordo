@@ -1,6 +1,7 @@
 import { auth } from "../../../auth";
 import { getDayBriefings, dbReady } from "../../../lib/db";
 import { dayKey } from "../../../lib/week";
+import { VERSAO_REGRAS } from "../../../lib/carteira";
 import { NOME_CLOSER, SEG_CLOSER } from "../../../lib/config";
 import { diagnosticoTarefas, historicoDeProps, sondaReunioes } from "../../../lib/hubspot";
 import { envioConfigurado, bccDeLog, testaCredencial, formaDaChave, diagnosticoDaChave } from "../../../lib/gmail";
@@ -34,6 +35,21 @@ export async function GET(req) {
       nome: NOME_CLOSER[String(carteira)] || null,
       dia: searchParams.get("dia") || dayKey(),
       ...(await resumoDaCarteira(carteira, searchParams.get("dia") || dayKey())),
+    });
+  }
+
+  // ?dias=<ownerId> — os últimos dias desse farmer, como o banco guarda.
+  // Responde se a lista de hoje foi montada hoje ou veio congelada de antes, e
+  // com qual carimbo de regras.
+  const dias = searchParams.get("dias");
+  if (dias) {
+    if (!dbReady()) return Response.json({ error: "Banco não configurado." }, { status: 503 });
+    const { diasDoFarmer } = await import("../../../lib/db");
+    return Response.json({
+      ownerId: dias,
+      nome: NOME_CLOSER[String(dias)] || null,
+      regrasAtuais: VERSAO_REGRAS,
+      dias: await diasDoFarmer(dias, Number(searchParams.get("limite")) || 12),
     });
   }
 

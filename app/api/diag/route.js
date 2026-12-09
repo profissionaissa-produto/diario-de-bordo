@@ -19,6 +19,24 @@ export async function GET(req) {
   const deal = searchParams.get("deal");
   if (deal) return Response.json(await diagnosticoTarefas(deal));
 
+  // ?carteira=<ownerId> — por que a lista do dia saiu do tamanho que saiu.
+  //
+  // A conta do farmer não fecha sem isto: ele vê 200 na carteira e 6 na lista,
+  // e nada diz onde foram parar as outras. Metade do motivo mora no HubSpot,
+  // que é a janela sem contato, e metade no banco do Diário, que é o descanso
+  // por resultado. Só daqui dá para ver os dois juntos.
+  const carteira = searchParams.get("carteira");
+  if (carteira) {
+    if (!dbReady()) return Response.json({ error: "Banco não configurado." }, { status: 503 });
+    const { resumoDaCarteira } = await import("../../../lib/dia-farmer");
+    return Response.json({
+      ownerId: carteira,
+      nome: NOME_CLOSER[String(carteira)] || null,
+      dia: searchParams.get("dia") || dayKey(),
+      ...(await resumoDaCarteira(carteira, searchParams.get("dia") || dayKey())),
+    });
+  }
+
   // ?hist=<id>&props=a,b — quem alterou cada propriedade, e por qual fonte.
   const hist = searchParams.get("hist");
   if (hist) {
